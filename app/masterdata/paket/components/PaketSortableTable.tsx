@@ -1,0 +1,430 @@
+"use client";
+
+import { useState, useMemo, ReactNode, useEffect } from "react";
+import { ArrowUp, ArrowDown, Check, Trash2, Download, X, Loader2 } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { PaketDialog } from "./PaketDialog";
+import { PaketDeleteDialog } from "./PaketDeleteDialog";
+import { PaketSearch } from "./PaketSearch";
+import { PaketPagination } from "./PaketPagination";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+
+type Paket = {
+  id_paket: number;
+  kode_paket: string;
+  nama_paket: string;
+  kecepatan: string;
+  harga: number;
+  keterangan: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+type CurrentUser = {
+  id_user: number;
+  nama: string;
+  role: string;
+};
+
+const PAGE_SIZE = 10;
+
+const formatRupiah = (value: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+
+export function PaketSortableTable({
+  initialData,
+  kodeOtomatis,
+  defaultValue,
+  currentUser,
+  actions,
+}: {
+  initialData: Paket[];
+  kodeOtomatis: string;
+  defaultValue: string;
+  currentUser: CurrentUser;
+  actions?: ReactNode;
+}) {
+  const [search, setSearch] = useState(defaultValue);
+  const [page, setPage] = useState(1);
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+
+  // Selection state
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [bulkDeleteIds, setBulkDeleteIds] = useState<number[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [selectAllPage, setSelectAllPage] = useState(false);
+
+  const canDelete = currentUser.role === "ADMIN";
+
+  // Clear selection when filters/search change
+  useEffect(() => {
+    setSelectedIds(new Set());
+    setSelectAllPage(false);
+  }, [search]);
+
+  const toggleSort = () => {
+    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    setPage(1);
+  };
+
+  const filtered = useMemo(() => {
+    const query = search.toLowerCase();
+    return initialData.filter(
+      (item) =>
+        item.kode_paket.toLowerCase().includes(query) ||
+        item.nama_paket.toLowerCase().includes(query) ||
+        item.kecepatan.toLowerCase().includes(query)
+    );
+  }, [initialData, search]);
+
+  const sorted = useMemo(() => {
+    return [...filtered].sort((a, b) => {
+      const result = a.kode_paket.localeCompare(b.kode_paket, undefined, { numeric: true });
+      return sortOrder === "asc" ? result : -result;
+    });
+  }, [filtered, sortOrder]);
+
+  const totalPagesCalc = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const paginated = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  // Selection functions
+  const toggleSelect = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    const allSelected = paginated.every((item) => selectedIds.has(item.id_paket));
+    if (selectAllPage && allSelected) {
+      setSelectAllPage(false);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        paginated.forEach((item) => next.delete(item.id_paket));
+        return next;
+      });
+    } else {
+      setSelectAllPage(true);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        paginated.forEach((item) => next.add(item.id_paket));
+        return next;
+      });
+    }
+  };
+
+  // Bulk export handler
+  const handleBulkExport = async () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) {
+      toast.error("Pilih item yang ingin diekspor");
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const url = ids.length === sorted.length
+        ? `/api/paket/export`
+        : `/api/paket/export?ids=${ids.join(",")}`;
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        const error = await response.json();
+        toast.error(error.message || "Gagal mengekspor data");
+        return;
+      }
+
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get("Content-Disposition");
+      const filename = contentDisposition
+        ? contentDisposition.split("filename=")[1]?.replace(/"/g, "")
+        : `Export_Paket_${new Date().toISOString().slice(0, 10)}.xlsx`;
+
+      const urlBlob = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = urlBlob;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(urlBlob);
+
+      toast.success(`Berhasil mengekspor ${ids.length} data Paket`);
+    } catch (error) {
+      console.error("Export error:", error);
+      toast.error("Terjadi kesalahan saat mengekspor data");
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Bulk delete handler
+  const handleBulkDelete = () => {
+    const ids = Array.from(selectedIds);
+    if (ids.length === 0) {
+      toast.error("Pilih item yang ingin dihapus");
+      return;
+    }
+    setBulkDeleteIds(ids);
+    setBulkDeleteOpen(true);
+  };
+
+  // Handle delete success
+  const handleDeleteSuccess = () => {
+    setSelectedIds(new Set());
+    setSelectAllPage(false);
+    setBulkDeleteOpen(false);
+    setBulkDeleteIds([]);
+  };
+
+  return (
+    <Card className="rounded-3xl border shadow-xl transition-all hover:shadow-2xl dark:bg-slate-900 dark:border-slate-800 dark:shadow-none">
+      <CardContent className="space-y-6 p-4 sm:p-6">
+        {/* Bulk Action Bar */}
+        {selectedIds.size > 0 && (
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl bg-purple-50 p-3 sm:p-4 dark:bg-purple-500/10 border border-purple-200 dark:border-purple-500/30">
+            <div className="flex items-center gap-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-500 text-white font-bold text-sm">
+                {selectedIds.size}
+              </span>
+              <span className="text-sm font-semibold text-purple-700 dark:text-purple-300">
+                item dipilih
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {canDelete && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleBulkDelete}
+                  className="h-9 rounded-xl text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-500/10"
+                >
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Hapus
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleBulkExport}
+                disabled={isExporting}
+                className="h-9 rounded-xl text-green-600 hover:bg-green-50 hover:text-green-700 dark:text-green-400 dark:hover:bg-green-500/10"
+              >
+                {isExporting ? (
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="mr-1.5 h-4 w-4" />
+                )}
+                Export Excel
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => { setSelectedIds(new Set()); setSelectAllPage(false); }}
+                className="h-9 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="mr-1.5 h-4 w-4" />
+                Batal
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <PaketSearch defaultValue={search} />
+          <div className="flex items-center gap-2">
+            {actions}
+            <PaketDialog mode="create" kodeOtomatis={kodeOtomatis} />
+          </div>
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden overflow-x-auto rounded-2xl border dark:border-slate-800 md:block table-container">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                <TableHead className="w-12 text-center dark:text-slate-300">
+                  <button
+                    type="button"
+                    onClick={toggleSelectAll}
+                    className="inline-flex items-center justify-center"
+                    title={selectAllPage ? "Batalkan pilih semua halaman ini" : "Pilih semua halaman ini"}
+                  >
+                    <div
+                      className={`flex h-4 w-4 items-center justify-center rounded border-2 transition-colors ${
+                        paginated.length > 0 && paginated.every((item) => selectedIds.has(item.id_paket))
+                          ? "border-purple-500 bg-purple-500"
+                          : "border-slate-300 dark:border-slate-600 hover:border-purple-400"
+                      }`}
+                    >
+                      {paginated.length > 0 && paginated.every((item) => selectedIds.has(item.id_paket)) && (
+                        <Check className="h-3 w-3 text-white" />
+                      )}
+                    </div>
+                  </button>
+                </TableHead>
+                <TableHead className="dark:text-slate-300">
+                  <button
+                    type="button"
+                    onClick={toggleSort}
+                    className="inline-flex items-center gap-1.5 hover:text-purple-600 transition-colors"
+                  >
+                    Kode
+                    {sortOrder === "asc" ? (
+                      <ArrowUp size={16} className="text-purple-500" />
+                    ) : (
+                      <ArrowDown size={16} className="text-purple-500" />
+                    )}
+                  </button>
+                </TableHead>
+                <TableHead className="dark:text-slate-300">Nama Paket</TableHead>
+                <TableHead className="dark:text-slate-300">Kecepatan</TableHead>
+                <TableHead className="dark:text-slate-300">Harga</TableHead>
+                <TableHead className="dark:text-slate-300">Keterangan</TableHead>
+                <TableHead className="text-center dark:text-slate-300">Aksi</TableHead>
+              </TableRow>
+            </TableHeader>
+
+            <TableBody>
+              {paginated.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="py-10 text-center text-slate-400 dark:text-slate-500">
+                    {search ? "Tidak ada data paket yang cocok" : "Belum ada data paket"}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginated.map((item) => (
+                  <TableRow
+                    key={item.id_paket}
+                    className={`border-b border-slate-200 dark:border-slate-800 transition-colors ${
+                      selectedIds.has(item.id_paket)
+                        ? "bg-purple-50 dark:bg-purple-500/10"
+                        : "hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    }`}
+                  >
+                    <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleSelect(item.id_paket);
+                        }}
+                        className="inline-flex items-center justify-center"
+                      >
+                        <div
+                          className={`flex h-4 w-4 items-center justify-center rounded border-2 transition-colors ${
+                            selectedIds.has(item.id_paket)
+                              ? "border-purple-500 bg-purple-500"
+                              : "border-slate-300 dark:border-slate-600 hover:border-purple-400"
+                          }`}
+                        >
+                          {selectedIds.has(item.id_paket) && (
+                            <Check className="h-3 w-3 text-white" />
+                          )}
+                        </div>
+                      </button>
+                    </TableCell>
+                    <TableCell className="font-medium dark:text-slate-200">{item.kode_paket}</TableCell>
+                    <TableCell className="dark:text-slate-300">{item.nama_paket}</TableCell>
+                    <TableCell className="dark:text-slate-300">{item.kecepatan}</TableCell>
+                    <TableCell className="font-semibold dark:text-slate-200">{formatRupiah(item.harga)}</TableCell>
+                    <TableCell className="max-w-[220px] truncate text-slate-500 dark:text-slate-400">{item.keterangan || "-"}</TableCell>
+                    <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex justify-center gap-1 group/action">
+                        <PaketDialog mode="edit" paket={item} />
+                        {canDelete && <PaketDeleteDialog id={item.id_paket} namaPaket={item.nama_paket} />}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        {/* Mobile Cards */}
+        <div className="grid gap-3 md:hidden">
+          {paginated.map((item) => (
+            <div
+              key={item.id_paket}
+              className={`space-y-2 rounded-2xl border p-4 dark:border-slate-800 dark:bg-slate-800/40 ${
+                selectedIds.has(item.id_paket) ? "border-purple-300 bg-purple-50 dark:bg-purple-500/10" : ""
+              }`}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => toggleSelect(item.id_paket)}
+                  className="flex items-center gap-3"
+                >
+                  <div
+                    className={`flex h-5 w-5 items-center justify-center rounded border-2 transition-colors ${
+                      selectedIds.has(item.id_paket)
+                        ? "border-purple-500 bg-purple-500"
+                        : "border-slate-300 dark:border-slate-600 hover:border-purple-400"
+                    }`}
+                  >
+                    {selectedIds.has(item.id_paket) && (
+                      <Check className="h-3.5 w-3.5 text-white" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-semibold dark:text-slate-100">{item.nama_paket}</p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">{item.kode_paket}</p>
+                  </div>
+                </button>
+                <div className="flex shrink-0 gap-1">
+                  <PaketDialog mode="edit" paket={item} />
+                  {canDelete && <PaketDeleteDialog id={item.id_paket} namaPaket={item.nama_paket} />}
+                </div>
+              </div>
+              <p className="text-sm dark:text-slate-300">Kecepatan: {item.kecepatan}</p>
+              <p className="text-sm font-semibold dark:text-slate-300">{formatRupiah(item.harga)}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex justify-end">
+          <PaketPagination page={page} totalPages={totalPagesCalc} />
+        </div>
+      </CardContent>
+
+      {/* Bulk Delete Dialog */}
+      {bulkDeleteOpen && bulkDeleteIds.length > 0 && (
+        <PaketDeleteDialog
+          id={bulkDeleteIds[0]}
+          namaPaket={`${bulkDeleteIds.length} Paket`}
+          bulkIds={bulkDeleteIds}
+          open={bulkDeleteOpen}
+          onOpenChange={(isOpen) => {
+            setBulkDeleteOpen(isOpen);
+            if (!isOpen) {
+              handleDeleteSuccess();
+            }
+          }}
+        />
+      )}
+    </Card>
+  );
+}
