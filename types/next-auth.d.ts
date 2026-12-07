@@ -31,7 +31,6 @@ declare module "next-auth" {
       | "LOGISTIK";
     foto?: string | null;
     theme_preference?: string;
-    rememberMe?: boolean;
   }
 }
 

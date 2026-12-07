@@ -8,7 +8,6 @@ import { credentialsProvider } from "./credentials";
 import { Role } from "./roles";
 
 
-const REMEMBER_ME_MAX_AGE = 30 * 24 * 60 * 60; // 30 hari
 const DEFAULT_MAX_AGE = 12 * 60 * 60; // 12 jam
 
 export const {
@@ -53,12 +52,6 @@ export const {
 
         token.theme_preference = user.theme_preference ?? "SYSTEM";
 
-        // Set expiry manual berdasarkan rememberMe
-        const rememberMe = (user as { rememberMe?: boolean }).rememberMe ?? false;
-
-        const now = Math.floor(Date.now() / 1000);
-
-        token.exp = now + (rememberMe ? REMEMBER_ME_MAX_AGE : DEFAULT_MAX_AGE);
       }
 
       return token;

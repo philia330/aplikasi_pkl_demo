@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Tag, Package, Boxes, AlertTriangle, Ruler, Wallet, FileText, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -12,6 +12,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { MaterialData } from "@/types/material";
+
+const labelClassName = "text-sm font-medium text-slate-700 dark:text-slate-300";
+const inputClassName =
+  "h-12 rounded-2xl border-slate-200 bg-white font-normal placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-purple-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500";
 
 interface MaterialFormProps {
   defaultValues?: MaterialData;
@@ -27,36 +31,36 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
       <div className="col-span-1 space-y-2 sm:col-span-2">
         <Label
           htmlFor="kode_material_display"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <Tag size={13} className="text-purple-500" /> Kode Material
+          Kode Material
         </Label>
         <div className="relative">
           <Input
             id="kode_material_display"
             value={defaultValues?.kode_material ?? kodeOtomatis ?? ""}
             readOnly
-            className="rounded-2xl h-12 border-slate-200 bg-slate-50 font-mono font-semibold text-slate-500 cursor-not-allowed pr-10"
+            className={`${inputClassName} cursor-not-allowed bg-slate-50 pr-10 font-mono font-semibold text-slate-500 dark:bg-slate-800/50`}
           />
           <Lock size={14} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
         </div>
-        <p className="text-xs text-slate-400">Dibuat otomatis, tidak bisa diubah manual</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">Dibuat otomatis, tidak bisa diubah manual</p>
       </div>
 
       {/* Nama Material - full width */}
       <div className="col-span-1 space-y-2 sm:col-span-2">
         <Label
           htmlFor="nama_material"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <Package size={13} className="text-purple-500" /> Nama Material
+          Nama Material
         </Label>
         <Input
           id="nama_material"
           name="nama_material"
           placeholder="Masukkan nama material"
           defaultValue={defaultValues?.nama_material}
-          className="rounded-2xl h-12 border-slate-200 focus-visible:ring-purple-500 focus-visible:border-purple-400"
+          className={inputClassName}
           required
         />
       </div>
@@ -65,9 +69,9 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
       <div className="col-span-1 space-y-2">
         <Label
           htmlFor="stok"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <Boxes size={13} className="text-purple-500" /> Stok
+          Stok
         </Label>
         <Input
           id="stok"
@@ -76,7 +80,7 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
           min={0}
           placeholder="0"
           defaultValue={defaultValues?.stok ?? 0}
-          className="rounded-2xl h-12 border-slate-200 focus-visible:ring-purple-500 focus-visible:border-purple-400"
+          className={inputClassName}
           required
         />
       </div>
@@ -85,9 +89,9 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
       <div className="col-span-1 space-y-2">
         <Label
           htmlFor="minimal_stok"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <AlertTriangle size={13} className="text-purple-500" /> Minimal Stok
+          Minimal Stok
         </Label>
         <Input
           id="minimal_stok"
@@ -96,7 +100,7 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
           min={0}
           placeholder="5"
           defaultValue={defaultValues?.minimal_stok ?? 5}
-          className="rounded-2xl h-12 border-slate-200 focus-visible:ring-purple-500 focus-visible:border-purple-400"
+          className={inputClassName}
           required
         />
       </div>
@@ -105,16 +109,16 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
       <div className="col-span-1 space-y-2">
         <Label
           htmlFor="satuan"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <Ruler size={13} className="text-purple-500" /> Satuan
+          Satuan
         </Label>
         <Input
           id="satuan"
           name="satuan"
           placeholder="Masukkan satuan, contoh: Meter, PCS, Unit"
           defaultValue={defaultValues?.satuan}
-          className="rounded-2xl h-12 border-slate-200 focus-visible:ring-purple-500 focus-visible:border-purple-400"
+          className={inputClassName}
           required
         />
       </div>
@@ -123,9 +127,9 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
       <div className="col-span-1 space-y-2">
         <Label
           htmlFor="harga"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <Wallet size={13} className="text-purple-500" /> Harga
+          Harga
         </Label>
         <div className="relative">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 pointer-events-none">
@@ -137,7 +141,7 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
             type="number"
             placeholder="Masukkan harga material"
             defaultValue={defaultValues?.harga}
-            className="rounded-2xl h-12 pl-10 border-slate-200 focus-visible:ring-purple-500 focus-visible:border-purple-400"
+            className={`${inputClassName} pl-10`}
             required
           />
         </div>
@@ -145,14 +149,14 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
 
       {/* Kondisi - full width di mobile, 1 kolom di desktop */}
       <div className="col-span-1 space-y-2 sm:col-span-2">
-        <Label className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
-          <AlertTriangle size={13} className="text-purple-500" /> Kondisi
+        <Label className={labelClassName}>
+          Kondisi
         </Label>
         <Select value={kondisi} onValueChange={(v) => setKondisi((v ?? "BAIK") as "BAIK" | "RUSAK")}>
-          <SelectTrigger className="rounded-2xl h-12 border-slate-200 focus:ring-purple-500 w-full">
+          <SelectTrigger className={`${inputClassName} w-full`}>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <SelectItem value="BAIK">Baik</SelectItem>
             <SelectItem value="RUSAK">Rusak</SelectItem>
           </SelectContent>
@@ -164,9 +168,9 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
       <div className="col-span-1 space-y-2 sm:col-span-2">
         <Label
           htmlFor="keterangan"
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500"
+          className={labelClassName}
         >
-          <FileText size={13} className="text-purple-500" /> Keterangan
+          Keterangan
         </Label>
         <textarea
           id="keterangan"
@@ -174,7 +178,7 @@ export const MaterialForm = ({ defaultValues, kodeOtomatis }: MaterialFormProps)
           rows={3}
           placeholder="Tulis keterangan tambahan di sini (opsional)"
           defaultValue={defaultValues?.keterangan ?? ""}
-          className="w-full rounded-2xl border border-slate-200 p-3.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-400 resize-none"
+          className="w-full resize-none rounded-2xl border border-slate-200 bg-white p-3.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-purple-400 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500"
         />
       </div>
     </div>

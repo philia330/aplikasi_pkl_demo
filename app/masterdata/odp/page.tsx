@@ -4,7 +4,6 @@ import { Router, Wifi, FileText } from "lucide-react";
 import { getOdps, getOlts } from "./actions";
 import { OdpSortableTable } from "./components/OdpSortableTable";
 import { requirePageAccess } from "@/lib/auth/guards";
-import { ExportButton } from "@/components/ui/ExportButton";
 
 export default async function OdpPage({
   searchParams,
@@ -31,11 +30,8 @@ export default async function OdpPage({
     role: currentRole,
   };
 
-  // Hanya Admin dan Leader yang bisa export
-  const canExport = currentRole === "ADMIN" || currentRole === "LEADER";
-
-  const [{ data: rawOdps, total, totalPages }, olts] = await Promise.all([
-    getOdps(search, page, true, sortOrder),
+  const [{ data: rawOdps, total }, olts] = await Promise.all([
+    getOdps(search, page, sortOrder),
     getOlts(),
   ]);
 
@@ -44,16 +40,6 @@ export default async function OdpPage({
     ...o,
     latitude: Number(o.latitude),
     longitude: Number(o.longitude),
-  }));
-
-  const allPoints = odps.map((o) => ({
-    id_odp: o.id_odp,
-    odpNama: o.nama_odp,
-    odpLat: Number(o.latitude),
-    odpLng: Number(o.longitude),
-    oltNama: o.olt?.nama_olt ?? "-",
-    oltLat: Number(o.olt?.latitude ?? 0),
-    oltLng: Number(o.olt?.longitude ?? 0),
   }));
 
   return (
@@ -83,7 +69,7 @@ export default async function OdpPage({
             <div>
               <p className="text-sm text-white/80">Total ONT</p>
               <h2 className="mt-2 text-3xl font-bold sm:text-4xl lg:text-5xl">
-                {odps.reduce((sum, o) => sum + ((o as any)._count?.ont || 0), 0)}
+                {odps.reduce((sum, o) => sum + (o._count?.ont ?? 0), 0)}
               </h2>
               <p className="mt-1 text-sm text-white/80">ONT Terpasang</p>
             </div>
@@ -98,7 +84,7 @@ export default async function OdpPage({
             <div>
               <p className="text-sm text-white/80">Total BAA</p>
               <h2 className="mt-2 text-3xl font-bold sm:text-4xl lg:text-5xl">
-                {odps.reduce((sum, o) => sum + ((o as any)._count?.baa || 0), 0)}
+                {odps.reduce((sum, o) => sum + (o._count?.baa ?? 0), 0)}
               </h2>
               <p className="mt-1 text-sm text-white/80">BAA Terbuat</p>
             </div>

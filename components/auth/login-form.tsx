@@ -22,7 +22,7 @@ export default function LoginForm({ settings }: { settings: Settings }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [passwordEditable, setPasswordEditable] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -51,7 +51,6 @@ export default function LoginForm({ settings }: { settings: Settings }) {
       const result = await signIn("credentials", {
         username,
         password,
-        rememberMe: rememberMe ? "true" : "false",
         redirect: false,
       });
 
@@ -90,11 +89,11 @@ export default function LoginForm({ settings }: { settings: Settings }) {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-10 space-y-6">
+        <form onSubmit={handleSubmit} autoComplete="off" className="mt-10 space-y-6">
 
           {/* Username */}
           <div>
-            <label className="mb-2 block font-medium text-slate-700">
+            <label htmlFor="login-username" className="mb-2 block font-medium text-slate-700">
               Username / Email
             </label>
 
@@ -105,30 +104,32 @@ export default function LoginForm({ settings }: { settings: Settings }) {
               />
 
               <Input
-  type="text"
-  value={username}
-  onChange={(e) => setUsername(e.target.value)}
-  placeholder="Masukkan Username atau Email"
-  className="
-    h-14
-    rounded-2xl
-    border-slate-200
-    bg-white
-    pl-12
-    text-slate-800
-    placeholder:text-slate-400
-    shadow-sm
-    focus:border-purple-500
-    focus:ring-2
-    focus:ring-purple-200
-  "
-/>
+                id="login-username"
+                type="text"
+                autoComplete="off"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Masukkan Username atau Email"
+                className="
+                  h-14
+                  rounded-2xl
+                  border-slate-200
+                  bg-white
+                  pl-12
+                  text-slate-800
+                  placeholder:text-slate-400
+                  shadow-sm
+                  focus:border-purple-500
+                  focus:ring-2
+                  focus:ring-purple-200
+                "
+              />
             </div>
           </div>
 
           {/* Password */}
           <div>
-            <label className="mb-2 block font-medium text-slate-700">
+            <label htmlFor="login-password" className="mb-2 block font-medium text-slate-700">
               Password
             </label>
 
@@ -139,25 +140,29 @@ export default function LoginForm({ settings }: { settings: Settings }) {
               />
 
               <Input
-  type={showPassword ? "text" : "password"}
-  value={password}
-  onChange={(e) => setPassword(e.target.value)}
-  placeholder="Masukkan Password"
-  className="
-    h-14
-    rounded-2xl
-    border-slate-200
-    bg-white
-    pl-12
-    pr-14
-    text-slate-800
-    placeholder:text-slate-400
-    shadow-sm
-    focus:border-purple-500
-    focus:ring-2
-    focus:ring-purple-200
-  "
-/>
+                id="login-password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="off"
+                readOnly={!passwordEditable}
+                onFocus={() => setPasswordEditable(true)}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan Password"
+                className="
+                  h-14
+                  rounded-2xl
+                  border-slate-200
+                  bg-white
+                  pl-12
+                  pr-14
+                  text-slate-800
+                  placeholder:text-slate-400
+                  shadow-sm
+                  focus:border-purple-500
+                  focus:ring-2
+                  focus:ring-purple-200
+                "
+              />
 
               <button
                 type="button"
@@ -171,22 +176,6 @@ export default function LoginForm({ settings }: { settings: Settings }) {
                 )}
               </button>
             </div>
-          </div>
-
-          {/* Remember Me */}
-          <div className="flex items-center">
-            <label className="flex cursor-pointer items-center gap-3">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-purple-600"
-              />
-
-              <span className="text-sm text-slate-600">
-                Remember Me
-              </span>
-            </label>
           </div>
 
           {/* Button */}

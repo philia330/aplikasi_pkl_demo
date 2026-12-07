@@ -1,5 +1,6 @@
 "use server";
 
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
@@ -12,12 +13,15 @@ const PAGE_SIZE = 10;
  * HELPER: Audit Log
  * ======================================
  */
-async function logActivity(type: string, description: string) {
+async function logActivity(
+  type: Prisma.ActivityLogCreateInput["type"],
+  description: string
+) {
   const session = await auth();
   try {
     await prisma.activityLog.create({
       data: {
-        type: type as any,
+        type,
         description,
         id_user: session?.user?.id_user as number,
       },
@@ -78,14 +82,9 @@ const generateKodeOdp = async (): Promise<string> => {
  * GET DATA
  * ======================================
  */
-type OdpWithOlt = Awaited<ReturnType<typeof prisma.odp.findFirst>> & {
-  olt?: { id_olt: number; nama_olt: string; latitude: number; longitude: number } | null;
-};
-
 export const getOdps = async (
   search: string = "",
   page: number = 1,
-  includeCounts: boolean = false,
   sortOrder: "asc" | "desc" = "asc"
 ) => {
   const where = search
@@ -99,13 +98,20 @@ export const getOdps = async (
       }
     : {};
 
-  const include: any = { olt: true };
-
-  if (includeCounts) {
-    include._count = {
-      select: { ont: true, baa: true },
-    };
-  }
+  const include = {
+    olt: {
+      select: {
+        id_olt: true,
+        nama_olt: true,
+      },
+    },
+    _count: {
+      select: {
+        ont: true,
+        baa: true,
+      },
+    },
+  } satisfies Prisma.odpInclude;
 
   const [data, total] = await Promise.all([
     prisma.odp.findMany({
@@ -118,7 +124,11 @@ export const getOdps = async (
     prisma.odp.count({ where }),
   ]);
 
-  return { data: data as (OdpWithOlt & { _count?: { ont: number; baa: number } })[], total, totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  return {
+    data,
+    total,
+    totalPages: Math.max(1, Math.ceil(total / PAGE_SIZE)),
+  };
 };
 
 export const getOlts = async () => {

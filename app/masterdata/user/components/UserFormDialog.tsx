@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Pencil, Plus, Upload, Eye, EyeOff } from "lucide-react";
+import { Loader2, Pencil, Plus, Upload, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { JenisKelamin, Role } from "@prisma/client";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 import {
   Dialog,
@@ -66,6 +67,11 @@ const JKL_LABEL: Record<JenisKelamin, string> = {
   PEREMPUAN: "Perempuan",
 };
 
+const fieldLabelClassName =
+  "text-sm font-medium text-slate-700 dark:text-slate-300";
+const fieldInputClassName =
+  "h-12 rounded-2xl border-slate-200 bg-white font-normal placeholder:font-normal placeholder:text-slate-400 focus-visible:ring-purple-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-100 dark:placeholder:text-slate-500";
+
 export function UserFormDialog({
   mode,
   data,
@@ -99,6 +105,9 @@ export function UserFormDialog({
     );
 
   const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState("");
+  const [passwordEditable, setPasswordEditable] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     return () => {
@@ -112,6 +121,10 @@ export function UserFormDialog({
   }, [preview]);
 
   const resetForm = () => {
+    formRef.current?.reset();
+    setPassword("");
+    setPasswordEditable(false);
+
     if (mode === "create") {
       setRole("");
       setJkl("");
@@ -144,19 +157,25 @@ export function UserFormDialog({
   const handleImageChange = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
+    const resetPhotoSelection = () => {
+      e.currentTarget.value = "";
+
+      if (preview?.startsWith("blob:")) {
+        URL.revokeObjectURL(preview);
+      }
+
+      setPreview(data?.foto ?? null);
+    };
     const file =
       e.target.files?.[0];
 
     if (!file) return;
 
-    if (
-      !file.type.startsWith(
-        "image/"
-      )
-    ) {
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
       toast.error(
-        "File harus berupa gambar"
+        "File harus berupa JPG, PNG, atau WEBP"
       );
+      resetPhotoSelection();
       return;
     }
 
@@ -167,6 +186,7 @@ export function UserFormDialog({
       toast.error(
         "Ukuran foto maksimal 2MB"
       );
+      resetPhotoSelection();
       return;
     }
 
@@ -241,22 +261,12 @@ export function UserFormDialog({
       onOpenChange={
         handleOpenChange
       }
-    >      <DialogTrigger
+    >
+      <DialogTrigger
         render={
           mode === "create" ? (
             <Button
-              className="
-                h-12
-                cursor-pointer
-                rounded-2xl
-                bg-gradient-to-r
-                from-purple-600
-                via-fuchsia-500
-                to-sky-500
-                font-semibold
-                text-white
-                active:scale-95 hover:scale-105 transition-transform
-              "
+              className="h-12 w-full cursor-pointer rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-500 to-sky-500 font-semibold text-white transition-transform hover:scale-105 active:scale-95 sm:w-auto"
             />
           ) : (
             <Button
@@ -277,189 +287,117 @@ export function UserFormDialog({
         )}
       </DialogTrigger>
 
-      <DialogContent
-        className="
-            flex
-            h-full
-            max-h-[100dvh]
-            w-full
-            max-w-full
-            flex-col
-            overflow-hidden
-            rounded-none
-            dark:bg-slate-900
-            sm:h-auto
-            sm:max-h-[90vh]
-            sm:max-w-2xl
-            sm:rounded-3xl
-              "
-      >
-        <DialogHeader className="flex-shrink-0">
-          <DialogTitle>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="text-slate-900 dark:text-slate-100">
             {mode === "create"
               ? "Tambah User"
               : "Edit User"}
           </DialogTitle>
-
-          <DialogDescription>
+          <DialogDescription className="text-slate-500 dark:text-slate-400">
             Lengkapi data user di bawah ini.
           </DialogDescription>
         </DialogHeader>
 
         <form
+          ref={formRef}
           action={handleSubmit}
-          encType="multipart/form-data"
-          className="
-            flex
-            min-h-0
-            flex-1
-            flex-col
-          "
+          autoComplete="off"
+          className="space-y-4"
         >
-          <div
-            className="
-              min-h-0
-              flex-1
-              space-y-5
-              overflow-y-auto
-              px-1
-              py-4
-            "
-          >            {/* ================= FOTO USER ================= */}
-            <div className="space-y-3">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Foto User
-              </label>
+          <div className="px-1 py-1">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label className={fieldLabelClassName}>Foto User</Label>
 
-              <div className="flex items-center gap-5">
-                {/* Preview */}
-                <div
-                  className="
-                  flex h-24 w-24 items-center justify-center overflow-hidden
-                  rounded-3xl border bg-slate-100
-                  dark:border-slate-700 dark:bg-slate-800
-                "
-                >
-                  {preview ? (
-                    <Image
-                      src={preview}
-                      alt="Preview Foto"
-                      width={96}
-                      height={96}
-                      unoptimized={preview.startsWith("blob:")}
-                      className="h-full w-full object-cover"
+                <div className="flex items-center gap-4">
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50">
+                    {preview ? (
+                      <Image
+                        src={preview}
+                        alt="Preview Foto"
+                        width={96}
+                        height={96}
+                        unoptimized={preview.startsWith("blob:")}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-xs text-slate-400">
+                        No Image
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <label
+                      htmlFor="foto"
+                      className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    >
+                      <Upload size={18} />
+                      Pilih Foto
+                    </label>
+
+                    <Input
+                      id="foto"
+                      name="foto"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={handleImageChange}
+                      className="hidden"
                     />
-                  ) : (
-                    <span className="text-xs text-slate-400">
-                      No Image
-                    </span>
-                  )}
-                </div>
 
-                {/* Upload */}
-                <div className="space-y-2">
-                  <label
-                    htmlFor="foto"
-                    className="
-                      flex cursor-pointer items-center gap-2 rounded-xl border
-                      border-slate-200 bg-white px-4 py-3 text-sm font-medium
-                      transition hover:bg-slate-50
-                      dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700
-                    "
-                  >
-                    <Upload size={18} />
-                    Pilih Foto
-                  </label>
-
-                  <Input
-                    id="foto"
-                    name="foto"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={handleImageChange}
-                    className="hidden"
-                  />
-
-                  <p className="text-xs text-slate-400">
-                    JPG, PNG, WEBP maksimal 2MB
-                  </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      JPG, PNG, WEBP maksimal 2MB
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            {/* ================= NAMA ================= */}
             <div className="space-y-2">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Nama
-              </label>
-
+              <Label htmlFor="nama" className={fieldLabelClassName}>Nama</Label>
               <Input
+                id="nama"
                 name="nama"
                 defaultValue={data?.nama}
                 placeholder="Masukkan nama lengkap"
                 required
-                className="
-  h-12
-  rounded-2xl
-  border-slate-200
-  focus-visible:ring-purple-500
-  dark:border-slate-700
-  dark:bg-slate-800
-  dark:text-slate-100
-"
+                className={fieldInputClassName}
               />
             </div>
 
-            {/* ================= USERNAME ================= */}
             <div className="space-y-2">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Username
-              </label>
-
+              <Label htmlFor="username" className={fieldLabelClassName}>Username</Label>
               <Input
+                id="username"
                 name="username"
                 defaultValue={data?.username}
                 placeholder="Masukkan username"
                 required
-                className="
-  h-12
-  rounded-2xl
-  border-slate-200
-  focus-visible:ring-purple-500
-  dark:border-slate-700
-  dark:bg-slate-800
-  dark:text-slate-100
-"
+                autoComplete="off"
+                className={fieldInputClassName}
               />
             </div>
 
-            {/* ================= PASSWORD ================= */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Password
-              </label>
-
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="password" className={fieldLabelClassName}>Password</Label>
               <div className="relative">
                 <Input
-                  name="password"
+                  id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="off"
+                  readOnly={!passwordEditable}
+                  onFocus={() => setPasswordEditable(true)}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
                   required={mode === "create"}
                   placeholder={
                     mode === "edit"
                       ? "Kosongkan jika tidak diubah"
                       : "Masukkan password"
                   }
-                  className="
-  h-12
-  rounded-2xl
-  border-slate-200
-  pr-12
-  focus-visible:ring-purple-500
-  dark:border-slate-700
-  dark:bg-slate-800
-  dark:text-slate-100
-"
+                  className={`${fieldInputClassName} pr-12`}
                 />
+                <input type="hidden" name="password" value={password} />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
@@ -475,33 +413,23 @@ export function UserFormDialog({
               </div>
             </div>
 
-            {/* ================= EMAIL & NO HP ================= */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2">
               <div className="space-y-2">
-                <label className="text-sm font-medium dark:text-slate-300">
-                  Email
-                </label>
-
+                <Label htmlFor="email" className={fieldLabelClassName}>Email</Label>
                 <Input
+                  id="email"
                   name="email"
                   type="email"
                   defaultValue={data?.email ?? ""}
                   placeholder="email@gmail.com"
-                  className="
-                    h-12
-                    rounded-2xl
-                    border-slate-200
-                    focus-visible:ring-purple-500
-                  "
+                  className={fieldInputClassName}
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium dark:text-slate-300">
-                  No HP
-                </label>
-
+                <Label htmlFor="no_hp" className={fieldLabelClassName}>No HP</Label>
                 <Input
+                  id="no_hp"
                   name="no_hp"
                   type="tel"
                   inputMode="numeric"
@@ -509,29 +437,20 @@ export function UserFormDialog({
                   defaultValue={data?.no_hp ?? ""}
                   onChange={handleNoHpChange}
                   placeholder="08xxxxxxxxxx"
-                  className="
-                    h-12
-                    rounded-2xl
-                    border-slate-200
-                    focus-visible:ring-purple-500
-                  "
+                  className={fieldInputClassName}
                 />
               </div>
             </div>
 
-            {/* ================= JENIS KELAMIN ================= */}
             <div className="space-y-2">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Jenis Kelamin
-              </label>
-
+              <Label htmlFor="jkl" className={fieldLabelClassName}>Jenis Kelamin</Label>
               <Select
                 value={jkl}
                 onValueChange={(value) =>
                   setJkl(value as JenisKelamin)
                 }
               >
-                <SelectTrigger className="h-12 w-full rounded-2xl border-slate-200 hover:scale-105 active:scale-95 transition-all">
+                <SelectTrigger id="jkl" className={`${fieldInputClassName} w-full`}>
                   <SelectValue placeholder="Pilih Jenis Kelamin">
                     {(value: string) => JKL_LABEL[value as JenisKelamin] ?? "Pilih Jenis Kelamin"}
                   </SelectValue>
@@ -555,19 +474,15 @@ export function UserFormDialog({
               />
             </div>
 
-            {/* ================= ROLE ================= */}
             <div className="space-y-2">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Role
-              </label>
-
+              <Label htmlFor="role" className={fieldLabelClassName}>Role</Label>
               <Select
                 value={role}
                 onValueChange={(value) =>
                   setRole(value as Role)
                 }
               >
-                <SelectTrigger className="h-12 w-full rounded-2xl border-slate-200 hover:scale-105 active:scale-95 transition-all">
+                <SelectTrigger id="role" className={`${fieldInputClassName} w-full`}>
                   <SelectValue placeholder="Pilih Role">
                     {(value: string) => ROLE_LABEL[value as Role] ?? "Pilih Role"}
                   </SelectValue>
@@ -603,19 +518,15 @@ export function UserFormDialog({
               />
             </div>
 
-            {/* ================= STATUS ================= */}
-            <div className="space-y-2">
-              <label className="text-sm font-medium dark:text-slate-300">
-                Status
-              </label>
-
+            <div className="space-y-2 sm:col-span-2">
+              <Label htmlFor="status" className={fieldLabelClassName}>Status</Label>
               <Select
                 value={status}
                 onValueChange={(value) =>
                   setStatus(value as "true" | "false")
                 }
               >
-                <SelectTrigger className="h-12 w-full rounded-2xl border-slate-200 hover:scale-105 active:scale-95 transition-all">
+                <SelectTrigger id="status" className={`${fieldInputClassName} w-full`}>
                   <SelectValue>
                     {(value: string) => (value === "true" ? "Aktif" : "Nonaktif")}
                   </SelectValue>
@@ -638,50 +549,29 @@ export function UserFormDialog({
                 value={status}
               />
             </div>
+            </div>
+          </div>
 
-          </div>          {/* ================= FOOTER ================= */}
-          <DialogFooter
-            className="
-      flex-shrink-0
-      border-t
-      border-slate-200
-      bg-white
-      pt-4
-      dark:border-slate-800
-      dark:bg-slate-900
-    "
-          >
+          <DialogFooter className="gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
-              className="rounded-2xl h-11 active:scale-95 hover:scale-105 transition-transform dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="h-11 rounded-2xl border-slate-200 transition-transform hover:scale-105 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
               onClick={() => {
                 setOpen(false);
                 resetForm();
               }}
+              disabled={isSubmitting}
             >
               Batal
             </Button>
 
             <Button
               type="submit"
-              disabled={
-                isSubmitting ||
-                !role ||
-                !jkl
-              }
-              className="
-                rounded-2xl
-                h-11
-                font-semibold
-                bg-gradient-to-r
-                from-purple-600
-                via-fuchsia-500
-                to-sky-500
-                text-white
-                active:scale-95 hover:scale-105 transition-transform
-              "
+              disabled={isSubmitting || !role || !jkl}
+              className="h-11 rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-500 to-sky-500 font-semibold text-white shadow-md transition-transform hover:scale-105 active:scale-95"
             >
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isSubmitting
                 ? "Menyimpan..."
                 : mode === "create"
